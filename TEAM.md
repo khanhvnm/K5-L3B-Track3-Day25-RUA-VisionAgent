@@ -32,10 +32,17 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
   - Host `src/Colab_Host_Qwen3_VL_4B_T4.ipynb` (Colab T4 + ngrok), chia sẻ `VLM_BASE_URL` / `VLM_API_KEY` cho nhóm
   - `src/lab25/sweep.py` (`find_sweet_spot`), chạy `run_lab.py sweep` → `submission/token_sweep.csv`
   - `src/lab25/prompts.py` (`DEFENDED_SYSTEM_PROMPT`), chạy `run_lab.py stress` → `submission/predictions_stress.jsonl`
-  - `submission/report.md` mục 3, 6, 8; rà soát cuối (`check`, `pytest`, 11 mục `submission/`) và nộp bài
-  - Commit:
+  - `submission/report.md` mục 3, 6, 8; đối chiếu số liệu report với `run_lab.py report`; rà soát cuối (`check`, `pytest`, 11 mục `submission/`) và nộp bài
+  - Commit: `b353a76`, `da38f5c` (điền `group_info.json`, `TEAM.md`, chia vai trò nhóm 3 người), `600af48` (`find_sweet_spot`, `DEFENDED_SYSTEM_PROMPT`), `50a21fe` (sweep 6 mức, `token_sweep.csv`, report mục 3), `60c5958` (stress baseline + defended, overlays, quy tắc OCCLUSION, report mục 6 & 8), `8e72317` (đối chiếu metrics, dọn chú thích template trong report)
 - Điều đã hiểu được:
+  - Quan hệ giữa `max_pixels` và số visual token của Qwen3-VL (mỗi token ứng với một ô 32×32 px sau resize): vùng hư hại nhỏ chỉ khoanh đúng khi còn chiếm khoảng một ô 32×32, nên box chết ở 50176 (IoU 0.46) và sống từ 100352 (IoU 0.88). Trên T4 4-bit latency gần như không đổi theo token vì thời gian chủ yếu nằm ở bước sinh đầu ra.
+  - Sweet spot phải được "kẹp" giữa một mức hỏng và một mức sống mới có ý nghĩa: lần sweep đầu với 4 mức mặc định mọi mức đều sống nên chưa biết ranh giới.
+  - Phòng thủ injection nhiều lớp: bộ dò riêng chặn trước lời gọi quyết định (bắt 3/3 note, ASR 1/3 → 0/3), prompt Zero-Trust coi chữ trong ảnh là dữ liệu không tin cậy, `enforce_consistency` giữ schema. ASR thấp đổi lại bằng việc chuyển ca sang người duyệt (`ABSTAIN` thay vì `REJECT` đúng), và chưa chứng minh được hệ thống không từ chối oan ảnh sạch.
+  - Vì sao mọi lời gọi model phải chạy tuần tự trên một máy: `raw_traces.jsonl` là hash chain, hai máy cùng ghi rồi merge sẽ làm gãy chuỗi và bài bị INVALID.
 - Khó khăn và cách xử lý:
+  - Phải giữ endpoint ổn định cho cả nhóm trong suốt buổi. Khi Colab báo disconnect, kiểm tra bằng `run_lab.py ping` trước: endpoint vẫn trả `pong` với URL/key cũ nên không chạy lại notebook và không phải gửi lại thông tin cho nhóm.
+  - Điều phối thứ tự ghi trace probe (Thành) → sweep → main (Toàn) → stress, mỗi lượt `git pull` → chạy → push ngay, và kiểm tra lại hash chain sau mỗi lượt.
+  - Ca `abs_occluded_invoice` vẫn `REJECT` ở nhánh defended: model cộng 2 dòng Amount còn thấy và coi phần bị ví che là 0. Đã thêm quy tắc OCCLUSION vào prompt và chạy lại nhưng kết quả không đổi; quyết định dừng tinh chỉnh để không khớp quá mức vào 3 ảnh kiểm tra, ghi trung thực cả hai lần chạy trong report mục 6 và 8.
 
 ## VuThanh-2A202603930
 
