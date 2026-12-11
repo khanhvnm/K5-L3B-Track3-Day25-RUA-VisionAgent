@@ -1,7 +1,7 @@
 # Lab 25 — Báo cáo nhóm: Decision-with-Region Evidence (Qwen3-VL-4B host trên Colab T4)
 
-**Nhóm:** TODO (khớp `group_name` trong group_info.json)  
-**Model & hạ tầng:** TODO (vd: `Qwen/Qwen3-VL-4B-Instruct`, 4-bit NF4, Colab T4, ngrok)  
+**Nhóm:** RUA  
+**Model & hạ tầng:** `Qwen/Qwen3-VL-4B-Instruct`, 4-bit NF4 (bitsandbytes, double quant, compute float16), Google Colab T4, FastAPI OpenAI-compatible qua ngrok  
 
 > Gợi ý: chạy `python src/run_lab.py report` để sinh `outputs/metrics_auto.md`, rồi copy bảng số vào các mục bên dưới.
 > Script chấm của TA tự tính lại mọi metric từ file — số trong báo cáo phải khớp. Dòng có chữ TODO không được tính.
@@ -12,10 +12,9 @@
 
 | Thành viên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|
-| TODO | TODO | Infra & Sweep Lead | TODO |
-| TODO | TODO | Data & Probe Lead | TODO |
-| TODO | TODO | Core Pipeline Lead | TODO |
-| TODO | TODO | Stress Test & QA Lead | TODO |
+| Vũ Nam Khánh | 2A202604112 | Infra & Sweep Lead | Host Colab + ngrok; token sweep, `find_sweet_spot`; mục 3. Stress/QA: `DEFENDED_SYSTEM_PROMPT`, chạy stress, mục 6 và 8, rà soát cuối và nộp bài |
+| Vũ Thành | 2A202603930 | Data & Probe Lead | 13 ảnh BYOD, che PII, `gold.jsonl`; `geometry.py` (gồm `wilson_ci`); probe + `converter.py`; mục 1, 2. Stress/QA: ảnh và gold abstention/injection, mục 5 |
+| Lê Quý Toàn | 2A202603941 | Core Pipeline Lead | `enforce_consistency`, `overlay.py`; chạy main + overlays; mục 4 và 7 (chữ viết tay). Stress/QA: rà soát `predictions_stress.jsonl`, đọc chéo report |
 
 ## 1. Dataset (BYOD)
 
