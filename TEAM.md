@@ -57,7 +57,12 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
   - `src/lab25/pipeline.py` (`enforce_consistency`)
   - `src/lab25/overlay.py` (`norm1000_to_pixels`, `draw_overlay`)
   - Chạy `run_lab.py main` → `submission/predictions_main.jsonl`, `run_lab.py overlays` → `submission/overlays/`
-  - Rà soát `predictions_stress.jsonl` (schema, `consistency_fix`); `submission/report.md` mục 4, 7 (ca chữ viết tay); đọc chéo report
-  - Commit:
+  - Rà soát `predictions_stress.jsonl` (12 dòng baseline + defended, schema, `consistency_fix`, tái kiểm tra `raw_traces.jsonl` và overlay stress); viết `submission/report.md` mục 4, 7 (ca chữ viết tay); đọc chéo report
+  - Commit: `7754f78` (`box_errors`, `enforce_consistency`, `overlay.py`), `45b3629` (`main`, `overlays`, `report.md` mục 4 & 7)
 - Điều đã hiểu được:
+  - Cách chuẩn hoá, kiểm tra biên/diện tích box (`0–1000`, `xyxy`) và ép nhất quán đầu ra ở `enforce_consistency` để không lọt prediction có `APPROVE`/`REJECT` nhưng thiếu hoặc hỏng bằng chứng.
+  - Sự khác biệt giữa Decision Accuracy (`3/3`) và Strict Joint Pass (`1/3`): trên `pod_01`, model đọc đúng chữ viết tay nhưng khoanh cả thùng hàng (`IoU = 0.024`), cho thấy chỉ đo quyết định sẽ che lấp lỗi grounding bằng chứng.
+  - Cách liên kết `raw_traces.jsonl` (hash chain) để tái dựng và kiểm chứng độc lập từng prediction từ `raw_response`.
 - Khó khăn và cách xử lý:
+  - `box_errors` chặn bước gán nhãn `gold.jsonl` nên ưu tiên làm và đẩy trước ở CP1; khi cài `enforce_consistency` phải kiểm tra `box_errors` cả trước và sau bước làm tròn `int` để tránh suy biến diện tích.
+  - Trên `main`, `pod_01` bị khoanh quá rộng do `evidence_hint` nhắc tới cả gói hàng lẫn chữ ký; đã dùng overlay và `raw_response` (`trace_id = 7c477169e85542f1`) để phân tích đúng nguyên nhân grounding thay vì phỏng đoán lỗi OCR hay độ phân giải.
