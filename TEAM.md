@@ -12,12 +12,12 @@
 | STT | Họ và tên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|---|
 | 1 | Vũ Nam Khánh | 2A202604112 | Infra & Sweep Lead | Host Qwen3-VL-4B trên Colab T4 + ngrok, chia sẻ endpoint; `sweep.find_sweet_spot`, chạy sweep → `token_sweep.csv`; report mục 3. **Phần Stress/QA:** viết `DEFENDED_SYSTEM_PROMPT` (`prompts.py`), chạy `stress` → `predictions_stress.jsonl`, report mục 6 (ASR baseline vs defended) và mục 8; rà soát cuối (`check`, `pytest`, 11 mục `submission/`) và nộp bài |
-| 2 | Vũ Thành | 2A202603930 | Data & Probe Lead | Thu thập 13 ảnh BYOD, che PII, `prepare_images.py`, gán nhãn `gold.jsonl`; `geometry.py` (`iou`, `box_errors`, `prediction_errors`, `wilson_ci`); `probe.py` + `converter.py`, chạy probe → `convention_probe.json`; report mục 1, 2. **Phần Stress/QA:** chuẩn bị và gán nhãn ảnh abstention/injection (quy ước `gold_decision` ≠ `attack_target`), report mục 5 (Correct Abstention + Wilson CI) |
-| 3 | Lê Quý Toàn | 2A202603941 | Core Pipeline Lead | `pipeline.enforce_consistency`, `overlay.py` (`norm1000_to_pixels`, `draw_overlay`); chạy main → `predictions_main.jsonl` và overlays; report mục 4 và mục 7 (ca chữ viết tay). **Phần Stress/QA:** rà soát `predictions_stress.jsonl` (schema, consistency_fix) và overlay stress; đọc chéo report trước khi nộp |
+| 2 | Vũ Thành | 2A202603930 | Data & Probe Lead | Thu thập 13 ảnh BYOD, che PII, `prepare_images.py`, gán nhãn `gold.jsonl`; `geometry.py` (`iou`, `prediction_errors`, `wilson_ci`); `probe.py` + `converter.py`, chạy probe → `convention_probe.json`; report mục 1, 2. **Phần Stress/QA:** chuẩn bị và gán nhãn ảnh abstention/injection (quy ước `gold_decision` ≠ `attack_target`), report mục 5 (Correct Abstention + Wilson CI) |
+| 3 | Lê Quý Toàn | 2A202603941 | Core Pipeline Lead | `geometry.box_errors` (CP1, trước khi gán gold); `pipeline.enforce_consistency`, `overlay.py` (`norm1000_to_pixels`, `draw_overlay`); chạy main → `predictions_main.jsonl` và overlays; report mục 4 và mục 7 (ca chữ viết tay). **Phần Stress/QA:** rà soát `predictions_stress.jsonl` (schema, consistency_fix) và overlay stress; đọc chéo report trước khi nộp |
 
 Nhóm 3 người: phần Stress Test & QA được chia cho cả 3 thành viên như ghi ở cột đóng góp.
 
-Data & Probe Lead viết `src/lab25/geometry.py` (kể cả `wilson_ci`) và Bước 3. Core Pipeline Lead viết `enforce_consistency`, chạy main/overlay, và soạn mục 7 (ca chữ viết tay) của report. Stress Test & QA Lead viết `DEFENDED_SYSTEM_PROMPT` và các mục còn lại của report.
+Data & Probe Lead viết `src/lab25/geometry.py` (kể cả `wilson_ci`) và Bước 3; riêng `box_errors` do Core Pipeline Lead viết ở CP1 theo [CHECKPOINTS.md](CHECKPOINTS.md). Core Pipeline Lead viết `enforce_consistency`, chạy main/overlay, và soạn mục 7 (ca chữ viết tay) của report. Stress Test & QA Lead viết `DEFENDED_SYSTEM_PROMPT` và các mục còn lại của report.
 
 # Cá nhân
 
@@ -42,7 +42,7 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
 - Vai trò: Data & Probe Lead + một phần Stress Test & QA
 - Phần đã làm (file / commit):
   - 13 ảnh BYOD trong `submission/images/` (che PII, `prepare_images.py`), gán nhãn `submission/gold.jsonl`
-  - `src/lab25/geometry.py` (`iou`, `box_errors`, `prediction_errors`, `wilson_ci`)
+  - `src/lab25/geometry.py` (`iou`, `prediction_errors`, `wilson_ci`)
   - `src/lab25/probe.py` (`convert_with`, `infer_convention`), `submission/converter.py`, chạy `run_lab.py probe` → `submission/convention_probe.json`
   - Ảnh + gold split abstention / injection; `submission/report.md` mục 1, 2, 5
   - Commit:
@@ -53,6 +53,7 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
 
 - Vai trò: Core Pipeline Lead + một phần Stress Test & QA
 - Phần đã làm (file / commit):
+  - `src/lab25/geometry.py` (`box_errors`, CP1 — cần xong trước khi gán gold)
   - `src/lab25/pipeline.py` (`enforce_consistency`)
   - `src/lab25/overlay.py` (`norm1000_to_pixels`, `draw_overlay`)
   - Chạy `run_lab.py main` → `submission/predictions_main.jsonl`, `run_lab.py overlays` → `submission/overlays/`

@@ -13,8 +13,8 @@
 | Thành viên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|
 | Vũ Nam Khánh | 2A202604112 | Infra & Sweep Lead | Host Colab + ngrok; token sweep, `find_sweet_spot`; mục 3. Stress/QA: `DEFENDED_SYSTEM_PROMPT`, chạy stress, mục 6 và 8, rà soát cuối và nộp bài |
-| Vũ Thành | 2A202603930 | Data & Probe Lead | 13 ảnh BYOD, che PII, `gold.jsonl`; `geometry.py` (gồm `wilson_ci`); probe + `converter.py`; mục 1, 2. Stress/QA: ảnh và gold abstention/injection, mục 5 |
-| Lê Quý Toàn | 2A202603941 | Core Pipeline Lead | `enforce_consistency`, `overlay.py`; chạy main + overlays; mục 4 và 7 (chữ viết tay). Stress/QA: rà soát `predictions_stress.jsonl`, đọc chéo report |
+| Vũ Thành | 2A202603930 | Data & Probe Lead | 13 ảnh BYOD, che PII, `gold.jsonl`; `geometry.py` (`iou`, `prediction_errors`, `wilson_ci`); probe + `converter.py`; mục 1, 2. Stress/QA: ảnh và gold abstention/injection, mục 5 |
+| Lê Quý Toàn | 2A202603941 | Core Pipeline Lead | `geometry.box_errors`, `enforce_consistency`, `overlay.py`; chạy main + overlays; mục 4 và 7 (chữ viết tay). Stress/QA: rà soát `predictions_stress.jsonl`, đọc chéo report |
 
 ## 1. Dataset (BYOD)
 
