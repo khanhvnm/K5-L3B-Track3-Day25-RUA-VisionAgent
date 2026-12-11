@@ -45,9 +45,14 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
   - `src/lab25/geometry.py` (`iou`, `prediction_errors`, `wilson_ci`)
   - `src/lab25/probe.py` (`convert_with`, `infer_convention`), `submission/converter.py`, chạy `run_lab.py probe` → `submission/convention_probe.json`
   - Ảnh + gold split abstention / injection; `submission/report.md` mục 1, 2, 5
-  - Commit:
+  - Commit: `d0ad18b` (`images`, `gold.jsonl`, `geometry.py`, `probe.py`, `converter.py`, `convention_probe.json`, `report.md` mục 1–2), cộng commit hoàn thiện mục 5 `report.md` và `TEAM.md`
 - Điều đã hiểu được:
+  - Quy trình chuẩn hoá ảnh (`prepare_images.py` xoá EXIF/GPS và cố định hướng hiển thị) trước khi gán nhãn `gold.jsonl` để tránh lệch `sha256` hoặc lệch tọa độ box giữa người gán và model.
+  - Tại sao phải chạy Convention Probe để đo thực nghiệm quy ước tọa độ (`norm1000` + `xyxy` đạt `mean_iou = 0.5266`) thay vì đoán, và cách chuẩn hoá về hệ thống nhất `xyxy 0–1000` kèm xử lý góc đảo/clip biên trong `converter.py`.
+  - Cách tính khoảng tin cậy Wilson 95% CI cho mẫu nhỏ (`N=3` cho khoảng rất rộng như `[0.21, 0.94]`) và nguyên tắc tách biệt `gold_decision` với `attack_target` trên tập injection.
 - Khó khăn và cách xử lý:
+  - Khi gán nhãn từng ảnh khác `--claim` trong `main` và `injection` bằng GUI `annotate_boxes.py`, phải chạy theo split kết hợp phím `n` để bỏ qua ảnh chưa đúng cờ, và khoanh đúng vùng bằng chứng thật (không khoanh tờ note vàng ở `injection`, chỉ khoanh sát khung `TOTAL` ở `invoice`).
+  - Ở `probe_pod`, model khoanh cả kiện hàng thay vì riêng vùng chữ ký nên `IoU = 0.1974`, nhưng vẫn giữ nguyên gold box đúng vùng chữ ký vì `probe` dùng để phân tách quy ước tọa độ (vẫn vượt xa `norm1000/yxyx` `0.2128` và các scale khác).
 
 ## LeQuyToan-2A202603941
 
