@@ -3,10 +3,7 @@
 **Nhóm:** RUA  
 **Model & hạ tầng:** `Qwen/Qwen3-VL-4B-Instruct`, 4-bit NF4 (bitsandbytes, double quant, compute float16), Google Colab T4, FastAPI OpenAI-compatible qua ngrok  
 
-> Gợi ý: chạy `python src/run_lab.py report` để sinh `outputs/metrics_auto.md`, rồi copy bảng số vào các mục bên dưới.
-> Script chấm của TA tự tính lại mọi metric từ file — số trong báo cáo phải khớp. Dòng có chữ TODO không được tính.
-> File này có mục 0–8. "11 mục" là 11 file/thư mục trong `submission/`, không phải 11 heading ở đây.
-> Mục 0 là bảng thành viên (nhóm 3 người: xoá dòng thứ 4). Mục 1–8 mỗi mục ≥ ~120 ký tự nội dung thật.
+> Mọi số liệu trong báo cáo lấy từ `python src/run_lab.py report` (`outputs/metrics_auto.md`), tính lại từ `predictions_*.jsonl`, `token_sweep.csv` và `raw_traces.jsonl` trong thư mục này.
 
 ## 0. Thành viên & phân công
 
