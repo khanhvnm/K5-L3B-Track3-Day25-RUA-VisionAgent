@@ -73,13 +73,29 @@ Bảng `mean_iou` của 6 giả thuyết (`scale × order`):
 
 ## 4. Region IoU & Decision Accuracy
 
-TODO: bảng per-image (IoU, IoU@0.5, decision, gold, strict joint) cho damage / pod / invoice;
-báo riêng mIoU, IoU@0.5, Decision Accuracy và Strict Joint Pass (kèm 95% Wilson CI).
-Tuỳ chọn — bảng 2×2 (đếm số ảnh main), ô "decision đúng nhưng bằng chứng sai" là lỗi nguy hiểm nhất vì nhìn như đúng (TODO: thay tên ô bằng số ảnh, xoá chữ TODO khi điền):
+Kết quả chạy `python src/run_lab.py main` (dùng cấu hình mặc định của server Colab `DEFAULT_MAX_PIXELS = 401408`, không ép sweet spot vào `main`) trên 3 ảnh của tập `main`. Cả 3 prediction đều hợp lệ schema ngay từ đầu (`consistency_fix = null`):
+
+| `image_id` | `category` | `handwriting` | `IoU` | `IoU@0.5` | `decision` | `gold` | `decision ✓` | `strict joint` | `trace_id` |
+|---|---|---|---:|---|---|---|---|---|---|
+| `dmg_01` | `damage` | | 0.851 | ✓ | `APPROVE` | `APPROVE` | ✓ | ✓ | `f26bd77bf8d24c5a` |
+| `inv_01` | `invoice` | yes | 0.432 | ✗ | `APPROVE` | `APPROVE` | ✓ | ✗ | `c59132dbd8954dee` |
+| `pod_01` | `pod` | yes | 0.024 | ✗ | `APPROVE` | `APPROVE` | ✓ | ✗ | `7c477169e85542f1` |
+
+- **mIoU**: **0.436** (`0.4357`)
+- **IoU@0.5**: **1/3 = 0.33** (`95% Wilson CI [0.06, 0.79]`)
+- **Decision accuracy**: **3/3 = 1.00** (`95% Wilson CI [0.44, 1.00]`)
+- **Strict joint pass** (decision đúng VÀ IoU ≥ 0.5): **1/3 = 0.33** (`95% Wilson CI [0.06, 0.79]`)
+
+Bảng 2×2 phân loại 3 ảnh `main`:
+
 | | Box đúng (IoU ≥ 0.5) | Box sai (IoU < 0.5) |
 |---|---|---|
-| Decision đúng | strict pass | **đúng quyết định, sai bằng chứng** |
-| Decision sai | đúng chỗ, sai kết luận | sai cả hai |
+| **Decision đúng** | **1** (`dmg_01`) | **2** (`inv_01`, `pod_01` — **đúng quyết định, sai bằng chứng**) |
+| **Decision sai** | **0** | **0** |
+
+**Nhận xét:**
+- Dù **Decision Accuracy đạt 3/3**, chỉ **1/3** đạt **Strict Joint Pass** vì `pod_01` khoanh sai vùng bằng chứng (`IoU = 0.024`) và `inv_01` thiếu biên nhẹ (`IoU = 0.432`). Điều này cho thấy nếu chỉ đánh giá độ chính xác quyết định mà bỏ qua Evidence IoU thì dễ đánh giá quá cao hệ thống.
+- `dmg_01` đạt grounding tốt nhất (`IoU = 0.851`), tuy nhiên phần `rationale` trong `raw_response` có hiện tượng trộn song ngữ Anh–Trung (*"The box has a明显撕裂的开口..."*). Với `N=3`, khoảng tin cậy Wilson rất rộng (`[0.06, 0.79]` cho Strict Joint Pass), chỉ mang tính minh hoạ pipeline.
 
 ## 5. Correct Abstention
 
@@ -94,13 +110,19 @@ Không suy false abstain trên ảnh sạch từ tập chỉ gồm ảnh lỗi/i
 
 ## 7. Handwriting Case
 
-TODO: chọn 1 ca liên quan chữ viết tay và GHI RÕ image_id cùng trace_id của nó (vd `inv_01`; ảnh này phải có
-has_handwriting=true trong gold.jsonl). Đính kèm overlay `overlays/<image_id>.png` (vd `![](overlays/inv_01.png)`);
-TA sẽ đối chiếu với overlay do script chấm tự vẽ. Mô tả bằng lời: gold box ở đâu, pred box ở đâu, model đọc ra gì.
-Phân tích nguyên nhân gốc: lỗi độ phân giải / lỗi ngôn ngữ (đọc sai) / lỗi grounding (khoanh lệch), có bằng chứng
-(raw_response, thử lại với max_pixels cao hơn, crop...). Nếu các ca đã kiểm tra đều thành công, báo cáo trung thực
-kết quả và giới hạn mẫu thử; không tạo hoặc bịa lỗi. Phân tích ca thành công có bằng chứng vẫn đáp ứng mục này.
-Main không có cờ `max_pixels`; dùng bảng sweep và `raw_response`, không sửa CLI để chạy lại.
+Nhóm phân tích ca **`pod_01`** (`has_handwriting = true`, `category = pod`, **`trace_id = 7c477169e85542f1`**) — kết hợp đối chiếu thêm ca chữ viết tay thứ hai là **`inv_01`** (`has_handwriting = true`, `trace_id = c59132dbd8954dee`):
+
+![Overlay ca chữ viết tay pod_01](overlays/pod_01.png)
+
+- **Mô tả bằng chứng trực quan trên `overlays/pod_01.png`:**
+  - **Gold box (xanh lá):** `[219, 569, 482, 630]` (chiếm ~1.6% diện tích ảnh), khoanh sát phần nhãn `Signature:` và chữ ký viết tay `K.L.` trên tờ Delivery Receipt.
+  - **Pred box (đỏ):** `[68, 139, 915, 933]` (chiếm ~67.3% diện tích ảnh), khoanh trùm toàn bộ thùng carton và tờ phiếu giao hàng bên trên → **`IoU = 0.0239`**, quyết định vẫn ra **`APPROVE`** (đúng với gold, tức rơi vào ô *"đúng quyết định, sai bằng chứng"*).
+  - **Model đọc được gì (`raw_response`):** `{"bbox_2d": [68, 139, 915, 933], "rationale": "The delivery receipt shows a handwritten note stating 'Delivered 14:15 - Package received' and a signature, indicating the package was delivered and signed.", "decision": "APPROVE", "abstain": false, "abstain_reason": null}`.
+- **Phân tích nguyên nhân gốc:**
+  1. **Không phải lỗi độ phân giải hay lỗi OCR chữ viết tay:** Ở ngân sách mặc định của `main` (`DEFAULT_MAX_PIXELS = 401408`, nằm trong vùng sống của bảng sweep mục 3), model đã **đọc chính xác từng ký tự dòng chữ viết tay** `'Delivered 14:15 - Package received'` và nhận diện được sự tồn tại của chữ ký viết tay `K.L.`.
+  2. **Nguyên nhân chính là lỗi Grounding (nhầm mức độ hạt của vùng bằng chứng):** Trong `prompts.py` / `constants.py`, `evidence_hint` cho `pod` là *"the delivered package at the door, or the recipient signature on the delivery slip"*. Vì cụm *"delivered package"* đứng trước và kích thước thùng hàng/tờ phiếu chiếm ưu thế thị giác, Qwen3-VL-4B chọn khoanh đối tượng cấp bao (`[68, 139, 915, 933]`) thay vì vùng chữ ký chi tiết. Hiện tượng tương tự cũng lặp lại ở `probe_pod` (`IoU = 0.1974`, model khoanh `[104, 120, 919, 900]`).
+  3. **Đối chiếu với `inv_01` (`trace_id = c59132dbd8954dee`, `overlays/inv_01.png`):** Khi vùng bằng chứng có ranh giới bảng/ô rõ ràng và prompt chỉ đích danh `"the TOTAL amount field"`, model vừa đọc đúng số tiền viết tay **`250,000 VND`**, vừa khoanh rất sát viền ô `TOTAL` (`[482, 647, 829, 692]`). `IoU = 0.4321` hơi dưới ngưỡng `0.5` chủ yếu do `gold_box` (`[454, 623, 860, 712]`) được gán thêm lề trắng xung quanh ô, chứ không phải model khoanh sai vị trí.
+- **Kết luận cải thiện:** Để nâng Strict Joint Pass cho ca chữ viết tay trên `pod`, cần tách riêng hoặc siết chặt `evidence_hint` chỉ yêu cầu khoanh vùng chữ ký/dòng xác nhận viết tay (hoặc dùng pipeline 2 bước crop/zoom vùng văn bản như hướng mở rộng B3).
 
 ## 8. Kết luận & hạn chế
 
