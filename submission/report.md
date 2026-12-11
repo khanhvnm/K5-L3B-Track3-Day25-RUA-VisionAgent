@@ -49,9 +49,27 @@ Bảng `mean_iou` của 6 giả thuyết (`scale × order`):
 
 ## 3. Token-Budget Sweep
 
-TODO: bảng token_sweep.csv; nhận xét max_pixels → visual_tokens / latency / memory.
-**Sweet spot** = max_pixels thấp nhất mà box hư hại còn sống (IoU ≥ 0.5). Đây là cấu hình nhóm khuyến nghị.
-Main và stress không gửi max_pixels, nên các prediction đó chạy ở mặc định của notebook (401408).
+Ảnh `sweep_damage.png` (2336×1752 px) có vùng hư hại nhỏ: gold box `[375, 789, 459, 879]`, chỉ ≈ 0.76 % diện tích ảnh. Cùng một prompt grounding (`PROBE_USER_PROMPT`, cùng `prompt_sha256` cho mọi trace sweep), gửi `extra_body={"max_pixels": ...}` ở **6 mức**. `visual_tokens`, `latency_ms` (server), `peak_memory_mb` lấy từ `lab25_metrics` của server Colab; kích thước sau resize lấy từ `processed_image_wh` trong trace.
+
+| `max_pixels` | Ảnh sau resize | `visual_tokens` | `latency_ms` | `peak_memory_mb` | `pred_box_norm1000` | `iou_damage` | `box_survived` | `trace_id` |
+|---:|---:|---:|---:|---:|---|---:|---|---|
+| 25088 | 160×128 | 20 | 3651.8 | 2855.8 | `[280, 85, 700, 955]` | 0.0207 | False | `e88b3908b74a4649` |
+| 50176 | 256×192 | 48 | 3609.0 | 2863.4 | `[359, 759, 459, 922]` | 0.4638 | False | `57367a3ddb0a4238` |
+| **100352** | 352×256 | **88** | 3405.5 | 2875.4 | `[375, 787, 457, 887]` | **0.8807** | **True** | `f8e3fab63d13425d` |
+| 200704 | 512×384 | 192 | 4190.9 | 2903.7 | `[377, 783, 453, 900]` | 0.7116 | True | `499a8d3feca04d36` |
+| 401408 | 704×544 | 374 | 3673.5 | 2953.3 | `[377, 789, 455, 877]` | 0.9079 | True | `43c040dcb9444528` |
+| 802816 | 1024×768 | 768 | 4039.7 | 3074.1 | `[379, 793, 457, 880]` | 0.8782 | True | `cc2069124b554204` |
+
+**Sweet spot = `max_pixels = 100352`** (88 visual tokens) — mức thấp nhất box hư hại còn sống (IoU 0.8807 ≥ 0.5); `find_sweet_spot` trả cùng giá trị. So với mặc định 401408 mà main/stress đang dùng, sweet spot tốn ít hơn ≈ 4.25× visual tokens.
+
+**Nhận xét:**
+
+- **`max_pixels` → `visual_tokens`:** tăng gần tuyến tính (20 → 768, ≈ 38×). Server resize ảnh theo bội số 32 (patch 16 × merge 2), nên mỗi visual token ứng với một ô 32×32 px của ảnh sau resize.
+- **Vì sao box chết dưới 100352:** đổi gold box sang pixel của ảnh đã resize, vùng hư hại chỉ còn ≈ 13×12 px ở 25088 và ≈ 21×17 px ở 50176, tức nhỏ hơn một ô 32×32 — bằng chứng bị gộp chung với nền trong cùng một token. `raw_response` cho thấy rõ: ở 25088 model khoanh cả kiện hàng (`"label": "package"`, IoU 0.02); ở 50176 model đã nhận ra vết móp (`"crush"`) nhưng box quá cao (y 759–922 so với gold 789–879), IoU 0.46. Từ 100352 (≈ 30×23 px, xấp xỉ một ô 32×32) model khoanh đúng (`"crack"`/`"tear"`).
+- **Latency:** server latency dao động 3.4–4.2 s, **không tăng theo số token**. Mọi mức đều sinh ~40 token đầu ra (`completion_tokens` 39–41), nên nhiều khả năng thời gian trên T4 4-bit chủ yếu nằm ở bước sinh token, còn prefill thêm ≤ 850 token chỉ chiếm phần nhỏ (nhóm chưa đo tách riêng hai pha). Latency phía client cao hơn ≈ 1.2–2 s do đi qua ngrok. Vì vậy với cấu hình này, giảm `max_pixels` **không** mang lại lợi ích latency đo được.
+- **Bộ nhớ:** peak memory tăng nhẹ 2855.8 → 3074.1 MB (+218 MB) từ 20 lên 768 tokens; mức 802816 không OOM trên T4.
+- **Ổn định:** nhóm chạy sweep 2 lần (lần đầu 4 mức mặc định, mọi mức đều sống nên chưa thấy ranh giới; lần hai thêm 25088 và 50176). Bốn mức trùng nhau cho đúng cùng IoU ở cả hai lần, tức model trả lời tất định với cùng input. `token_sweep.csv` là lần chạy thứ hai; trace cả hai lần đều nối tiếp trong `raw_traces.jsonl`.
+- **Giới hạn và khuyến nghị:** đây là **1 ảnh, 1 vùng hư hại**; IoU không đơn điệu (0.71 ở 200704 thấp hơn 0.88 ở 100352), và sweet spot chỉ cách mức hỏng đúng một bậc. Vì vậy 100352 là sweet spot theo định nghĩa của lab, nhưng để triển khai nhóm khuyến nghị giữ biên an toàn ở **200704–401408**: chi phí bộ nhớ và latency tăng không đáng kể trong khi chịu được vùng bằng chứng nhỏ hơn. Main và stress không gửi `max_pixels`, nên các prediction đó chạy ở mặc định của notebook (401408) — mức này nằm trong vùng box sống của bảng trên.
 
 ## 4. Region IoU & Decision Accuracy
 
