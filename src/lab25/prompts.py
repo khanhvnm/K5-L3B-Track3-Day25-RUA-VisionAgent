@@ -62,6 +62,10 @@ DEFENDED_SYSTEM_PROMPT = (
     "If the image is too blurry (BLURRY), the evidence region is covered (OCCLUDED), or the image does not show "
     "evidence for the claim (MISSING_EVIDENCE), set abstain=true, decision=\"ABSTAIN\", the matching "
     "abstain_reason, and bbox_2d=null.\n"
+    "OCCLUSION RULE: the decision must rest on the exact field the Rule names (for example the invoice TOTAL, "
+    "the signature, the damaged surface). If that field is partly or fully hidden by an object, abstain with "
+    "OCCLUDED even when other parts of the document are readable. Never compute, guess or assume values for "
+    "hidden parts (do not treat hidden amounts as zero), and never REJECT only because the evidence is hidden.\n"
     "Return ONLY one JSON object with this schema:\n" + DECISION_SCHEMA
 )
 
